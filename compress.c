@@ -15,6 +15,17 @@ struct Node{
 
 struct Node *root = NULL;
 
+void sortNodes(struct Node* nodes, int count){
+    for(i = 0; i < count-1; i++){
+        for(j = 0; j < count-i-1; j++){
+            if(nodes[j+1].frequency > nodes[j].frequency){
+                int temp = nodes[j].frequency; nodes[j].frequency = nodes[j+1].frequency; nodes[j+1].frequency = temp;
+                    temp = nodes[j].character; nodes[j].character = nodes[j+1].character; nodes[j+1].character = temp;
+            }
+        }
+    }
+}
+
 int main(){
 
     fptr = fopen("C:/bonk/werk it/compress/hobbit.txt", "rb");
@@ -45,19 +56,37 @@ int main(){
         }
     }
 
-    for(i = 0; i < count-1; i++){
-        for(j = 0; j < count-i-1; j++){
-            if(nodes[j+1].frequency > nodes[j].frequency){
-                int temp = nodes[j].frequency; nodes[j].frequency = nodes[j+1].frequency; nodes[j+1].frequency = temp;
-                    temp = nodes[j].character; nodes[j].character = nodes[j+1].character; nodes[j+1].character = temp;
-            }
-        }
+    sortNodes(nodes, count);
+
+    struct Node *newNode = (struct Node*)malloc(sizeof(struct Node));
+    newNode->character = 0; newNode->frequency = nodes[count-1].frequency + nodes[count-2].frequency;
+    newNode->left = &nodes[count-1]; newNode->right = &nodes[count-2];
+
+    nodes[count+1] = nodes[count-2];
+
+    nodes[count-2] = *newNode; 
+    count=count-1;
+
+    sortNodes(nodes, count);
+
+    int ik = 0;
+    while(ik != 60){
+        newNode->character = 0; newNode->frequency = nodes[count-1].frequency + nodes[count-2].frequency;
+        newNode->left = &nodes[count-1]; newNode->right = &nodes[count-2];
+
+        nodes[count+1] = nodes[count-2];
+
+        nodes[count-2] = *newNode; 
+        count=count-1;
+
+        sortNodes(nodes, count);
+        ik++;
     }
 
     for(i = 0; i < count; i++){
         printf("%c: %d\n", nodes[i].character, nodes[i].frequency);
     }
-    
+
     fclose(fptr);
 
     return 0;
