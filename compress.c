@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #define MAX 256
 
 FILE* fptr;
@@ -9,22 +10,51 @@ int dataSet[MAX] = {0};
 struct Node{
     int frequency;
     char character;
+    int weight;
+    int huffmanCode;
     struct Node *right;
     struct Node *left ;
 };
 
 struct Node *root = NULL;
 
-void sortNodes(struct Node* nodes, int count){
+void sortNodes(struct Node** nodes, int count){
     for(i = 0; i < count-1; i++){
         for(j = 0; j < count-i-1; j++){
-            if(nodes[j+1].frequency > nodes[j].frequency){
-                int temp = nodes[j].frequency; nodes[j].frequency = nodes[j+1].frequency; nodes[j+1].frequency = temp;
-                    temp = nodes[j].character; nodes[j].character = nodes[j+1].character; nodes[j+1].character = temp;
+            if(nodes[j+1]->frequency > nodes[j]->frequency){
+                struct Node *temp = nodes[j];
+                nodes[j] = nodes[j+1];
+                nodes[j+1] = temp;
             }
         }
     }
 }
+
+void dfs(struct Node *root){
+    if (root == NULL) return;
+
+        struct Node* stack[256];
+        int top = -1;
+
+        stack[++top] = root;
+
+        while (top >= 0) {
+            struct Node* temp = stack[top--];
+            if (temp->right != NULL) stack[++top] = temp->right;
+            if (temp->left != NULL)  stack[++top] = temp->left;
+
+            if(temp->left == NULL && temp->right == NULL){
+                for(i = top; i >= 0; i--){
+                    printf("%d", stack[i]->weight);
+                }
+                printf("\n");
+            }
+        }
+        printf("\n");   
+}
+
+
+
 
 int main(){
 
@@ -33,7 +63,6 @@ int main(){
     if (fptr == NULL) {
         printf("The file is not opened.");
     }
-
     
     while (fgets(data, 2, fptr) != NULL){
         //printf("%s", data);
@@ -44,48 +73,44 @@ int main(){
         }
     }
     
-    struct Node *nodes = (struct Node*)malloc(256*sizeof(struct Node));
+    struct Node **nodes = (struct Node**)malloc(MAX*sizeof(struct Node*));
 
     int count = 0;
 
     for(i = 32; i < MAX; i++){
         if(dataSet[i]){
-            nodes[count].character = i;
-            nodes[count].frequency = dataSet[i];
+            nodes[count] = (struct Node*)malloc(sizeof(struct Node));
+            nodes[count]->character = i;
+            nodes[count]->frequency = dataSet[i];
+            nodes[count]->weight = 0;
+            nodes[count]->left = NULL;
+            nodes[count]->right = NULL;
             count++;
         }
     }
-
+    
     sortNodes(nodes, count);
+    
+//    for(i = 0; i < count; i++) printf("%c: %d\n", nodes[i]->character, nodes[i]->frequency);
 
-    struct Node *newNode = (struct Node*)malloc(sizeof(struct Node));
-    newNode->character = 0; newNode->frequency = nodes[count-1].frequency + nodes[count-2].frequency;
-    newNode->left = &nodes[count-1]; newNode->right = &nodes[count-2];
+    while(count > 1){
+        struct Node *leftchild = nodes[count-1];
+        struct Node *rightchild = nodes[count-2];
+        struct Node *newNode = (struct Node*)malloc(sizeof(struct Node));
 
-    nodes[count+1] = nodes[count-2];
+        newNode->character = 0;
+        newNode->frequency = leftchild->frequency + rightchild->frequency;
+        newNode->left = leftchild;
+        leftchild->weight = 0;
+        newNode->right = rightchild;
+        rightchild->weight = 1;
 
-    nodes[count-2] = *newNode; 
-    count=count-1;
-
-    sortNodes(nodes, count);
-
-    int ik = 0;
-    while(ik != 60){
-        newNode->character = 0; newNode->frequency = nodes[count-1].frequency + nodes[count-2].frequency;
-        newNode->left = &nodes[count-1]; newNode->right = &nodes[count-2];
-
-        nodes[count+1] = nodes[count-2];
-
-        nodes[count-2] = *newNode; 
-        count=count-1;
-
+        nodes[count-2] = newNode;
+        count--;
         sortNodes(nodes, count);
-        ik++;
     }
 
-    for(i = 0; i < count; i++){
-        printf("%c: %d\n", nodes[i].character, nodes[i].frequency);
-    }
+    root = nodes[0];
 
     fclose(fptr);
 
